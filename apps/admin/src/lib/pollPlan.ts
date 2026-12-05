@@ -1,10 +1,10 @@
 import { api } from "./api";
 
 const POLL_INTERVAL_MS = 5_000;
-const POLL_TIMEOUT_MS = 4 * 60_000;
+const POLL_TIMEOUT_MS = 8 * 60_000;
 
 // Plan generation runs detached server-side (see packages/api's generate-plan
-// routes) rather than holding the request open for the full 1-2 minutes it
+// routes) rather than holding the request open for the several minutes it
 // takes — holding it open risked the connection getting killed in transit,
 // which looked like a failure even when generation actually succeeded.
 // Poll until the newly generated plan shows up, or give up after a while.

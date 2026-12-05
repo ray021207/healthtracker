@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Sunrise, Apple, Sun, Coffee, Moon, Utensils, Droplet, Lightbulb, Dumbbell, Printer, ClipboardList, Leaf, CheckCircle2 } from "lucide-react";
+import { Sunrise, Apple, Sun, Coffee, Moon, Utensils, Droplet, Lightbulb, Dumbbell, Printer, ClipboardList, Leaf, CheckCircle2, AlertTriangle } from "lucide-react";
 
 import { useAuth } from "../lib/auth";
 import { api, type DietDay, type ExerciseDay, type AyurvedicRec } from "../lib/api";
@@ -55,7 +55,7 @@ function DayStrip({ total, current, today, onSelect }: { total: number; current:
               fontWeight: 500,
               border: "1px solid",
               borderColor: page === i ? "var(--color-primary)" : "var(--color-border)",
-              background: page === i ? "var(--color-primary)" : "var(--color-surface)",
+              background: page === i ? "var(--color-accent-strong)" : "var(--color-surface)",
               color: page === i ? "#fff" : "var(--color-text-secondary)",
               borderRadius: "var(--radius-md)",
               cursor: "pointer",
@@ -83,7 +83,7 @@ function DayStrip({ total, current, today, onSelect }: { total: number; current:
                 borderRadius: "var(--radius-md)",
                 border: "1px solid",
                 borderColor: isCurrent ? "var(--color-primary)" : isToday ? "var(--color-primary-light)" : "var(--color-border)",
-                background: isCurrent ? "var(--color-primary)" : isToday ? "var(--color-primary-subtle)" : "var(--color-surface)",
+                background: isCurrent ? "var(--color-accent-strong)" : isToday ? "var(--color-primary-subtle)" : "var(--color-surface)",
                 color: isCurrent ? "#fff" : isToday ? "var(--color-primary)" : "var(--color-text-secondary)",
                 fontSize: 12,
                 fontWeight: isCurrent || isToday ? 600 : 500,
@@ -142,12 +142,42 @@ function DietView({ day }: { day: DietDay }) {
               {meal?.calories != null && <span className="text-sm font-semibold" style={{ color: "var(--color-warning)" }}>{meal.calories} kcal</span>}
             </div>
             <div className="font-semibold mb-2" style={{ color: "var(--color-text-primary)", fontSize: 15 }}>{meal?.name}</div>
-            {meal?.description && <div className="text-sm text-secondary mb-2" style={{ lineHeight: 1.5 }}>{meal.description}</div>}
+            {meal?.description && <div className="text-sm text-secondary mb-2" style={{ lineHeight: 1.5, whiteSpace: "pre-line" }}>{meal.description.replace(/; /g, "\n")}</div>}
+            {meal?.fatG != null && (
+              <div className="text-xs text-muted mb-2">Protein {meal.proteinG ?? 0}g · Carbs {meal.carbsG ?? 0}g · Fat {meal.fatG}g</div>
+            )}
             <GiBadge gi={meal?.giIndex} />
           </Card>
         ))}
       </div>
     </div>
+  );
+}
+
+// Fixed wording: shown with every workout so the AI can never drop or reword it.
+const STOP_WARNING =
+  "Stop exercising and get medical help right away if you have chest pain, fainting, severe breathlessness or dizziness.";
+
+function SafetyNote() {
+  return (
+    <div className="flex items-start gap-2 mb-4" style={{ background: "var(--color-warning-subtle)", color: "var(--color-warning-text)", borderRadius: "var(--radius-md)", padding: "10px 12px", fontSize: 13, fontWeight: 500 }}>
+      <AlertTriangle size={16} strokeWidth={1.75} style={{ flexShrink: 0, marginTop: 2 }} aria-hidden /> {STOP_WARNING}
+    </div>
+  );
+}
+
+function BlockCard({ title, block }: { title: string; block: ExerciseDay["warmUp"] }) {
+  if (!block?.description) return null;
+  return (
+    <Card style={{ padding: "14px 20px" }}>
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <div className="font-semibold" style={{ color: "var(--color-text-primary)" }}>{title}</div>
+          <div className="text-sm text-secondary">{block.description}</div>
+        </div>
+        {block.durationMinutes ? <div className="text-sm font-semibold" style={{ color: "var(--color-primary)", flexShrink: 0 }}>{block.durationMinutes} min</div> : null}
+      </div>
+    </Card>
   );
 }
 
@@ -162,11 +192,17 @@ function ExerciseView({ day }: { day: ExerciseDay }) {
   return (
     <div>
       <Card className="mb-4">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-3">
           <div>
             <div className="section-label">Today's Workout</div>
-            <div style={{ fontSize: 30, fontWeight: 600, color: "var(--color-text-primary)", letterSpacing: -0.6, marginTop: 2 }}>{day.totalDurationMinutes ?? "—"} min</div>
+            <div className="num" style={{ fontSize: 30, fontWeight: 600, marginTop: 2 }}>{day.totalDurationMinutes ?? "—"} min</div>
             {day.totalCaloriesBurned != null && <div className="text-sm text-secondary">{day.totalCaloriesBurned} kcal burn</div>}
+            {day.intensity && (
+              <div className="text-sm font-semibold" style={{ color: "var(--color-text-primary)", marginTop: 4 }}>
+                <span style={{ textTransform: "capitalize" }}>{day.intensity}</span> intensity
+                {day.effort ? ` · effort ${day.effort} of 10` : ""}
+              </div>
+            )}
           </div>
           {day.phase && <Badge variant="primary">{day.phase}</Badge>}
         </div>
@@ -177,7 +213,10 @@ function ExerciseView({ day }: { day: ExerciseDay }) {
         )}
       </Card>
 
+      <SafetyNote />
+
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <BlockCard title="Warm-up" block={day.warmUp} />
         {(day.exercises ?? []).map((ex, i) => (
           <Card key={i}>
             <div className="flex items-center gap-3">
@@ -185,7 +224,7 @@ function ExerciseView({ day }: { day: ExerciseDay }) {
                 style={{
                   width: 36,
                   height: 36,
-                  borderRadius: "var(--radius-md)",
+                  borderRadius: "var(--radius-pill)",
                   background: "var(--color-primary-subtle)",
                   color: "var(--color-primary)",
                   display: "flex",
@@ -199,20 +238,35 @@ function ExerciseView({ day }: { day: ExerciseDay }) {
               </div>
               <div className="flex-1">
                 <div className="font-semibold" style={{ color: "var(--color-text-primary)" }}>{ex.name}</div>
-                {ex.type && <div className="text-xs text-muted" style={{ textTransform: "capitalize", marginTop: 2 }}>{ex.type}</div>}
+                {(ex.type || ex.intensity) && (
+                  <div className="text-xs text-muted" style={{ textTransform: "capitalize", marginTop: 2 }}>
+                    {[ex.type, ex.intensity].filter(Boolean).join(" · ")}
+                  </div>
+                )}
               </div>
               <div style={{ textAlign: "right", flexShrink: 0, color: "var(--color-primary)", fontWeight: 600 }}>
                 {ex.sets && ex.reps ? `${ex.sets} × ${ex.reps}` : ex.durationMinutes ? `${ex.durationMinutes} min` : null}
+                {ex.restSeconds ? <div className="text-xs text-muted" style={{ fontWeight: 400 }}>rest {ex.restSeconds}s</div> : null}
               </div>
             </div>
+            {(ex.howTo || ex.easierOption) && (
+              <div style={{ marginTop: 10, paddingTop: 10, borderTop: "1px solid var(--color-border)", fontSize: 13, display: "grid", gap: 4 }}>
+                {ex.howTo && <div><strong style={{ color: "var(--color-text-primary)" }}>How:</strong> {ex.howTo}</div>}
+                {ex.easierOption && <div><strong style={{ color: "var(--color-text-primary)" }}>Easier:</strong> {ex.easierOption}</div>}
+              </div>
+            )}
           </Card>
         ))}
+        <BlockCard title="Cool-down" block={day.coolDown} />
       </div>
     </div>
   );
 }
 
-function printFullPlan(dietPlan: DietDay[], exercisePlan: ExerciseDay[], ayurvedicNotes: AyurvedicRec[]) {
+const esc = (value: unknown) =>
+  String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+
+function printFullPlan(dietPlan: DietDay[], exercisePlan: ExerciseDay[], ayurvedicNotes: AyurvedicRec[], exerciseNotice: string | null) {
   const win = window.open("", "_blank", "width=900,height=700");
   if (!win) return;
   const mealOrder = ["breakfast", "morningSnack", "lunch", "afternoonSnack", "dinner"];
@@ -234,8 +288,16 @@ function printFullPlan(dietPlan: DietDay[], exercisePlan: ExerciseDay[], ayurved
   }).join("");
   const exHTML = exercisePlan.map((d) => {
     if (d.isRestDay) return `<div style="page-break-inside:avoid;margin-bottom:8px;border:1px solid #E4E0EF;border-radius:8px;padding:8px 12px;display:flex;gap:12px;align-items:center"><span style="font-weight:600;font-size:13px;color:#37325E;min-width:52px">Day ${d.day}</span><span style="font-size:12px;color:#6B6580">Rest Day</span></div>`;
-    const exRows = (d.exercises ?? []).map((ex) => `<span style="display:inline-block;margin:2px 4px 2px 0;background:#E8E6F5;border-radius:5px;padding:2px 8px;font-size:11px;font-weight:500;color:#37325E">${ex.name}${ex.sets && ex.reps ? ` ${ex.sets}×${ex.reps}` : ex.durationMinutes ? ` ${ex.durationMinutes}min` : ""}</span>`).join("");
-    return `<div style="page-break-inside:avoid;margin-bottom:8px;border:1px solid #E4E0EF;border-radius:8px;padding:8px 12px"><div style="display:flex;gap:12px;align-items:center;margin-bottom:6px"><span style="font-weight:600;font-size:13px;color:#37325E;min-width:52px">Day ${d.day}</span><span style="font-size:11px;background:#E8E6F5;color:#37325E;border-radius:5px;padding:2px 8px;font-weight:600;text-transform:capitalize">${d.phase ?? ""}</span><span style="font-size:12px;color:#6B6580;margin-left:auto">${d.totalDurationMinutes ?? "—"}min · ${d.totalCaloriesBurned ?? "—"}kcal</span></div><div>${exRows}</div></div>`;
+    const line = (html: string) => `<div style="font-size:11px;color:#1E1A2E;margin:2px 0">${html}</div>`;
+    const exRows = (d.exercises ?? []).map((ex) => {
+      const amount = ex.sets && ex.reps ? ` ${ex.sets}×${ex.reps}` : ex.durationMinutes ? ` ${ex.durationMinutes}min` : "";
+      const extra = [ex.howTo ? `How: ${esc(ex.howTo)}` : "", ex.easierOption ? `Easier: ${esc(ex.easierOption)}` : ""].filter(Boolean).join(" · ");
+      return line(`<strong>${esc(ex.name)}</strong>${amount}${ex.restSeconds ? `, rest ${ex.restSeconds}s` : ""}${extra ? ` — ${extra}` : ""}`);
+    }).join("");
+    const warm = d.warmUp?.description ? line(`Warm-up (${d.warmUp.durationMinutes ?? ""} min): ${esc(d.warmUp.description)}`) : "";
+    const cool = d.coolDown?.description ? line(`Cool-down (${d.coolDown.durationMinutes ?? ""} min): ${esc(d.coolDown.description)}`) : "";
+    const level = d.intensity ? ` · ${d.intensity}${d.effort ? `, effort ${d.effort}/10` : ""}` : "";
+    return `<div style="page-break-inside:avoid;margin-bottom:8px;border:1px solid #E4E0EF;border-radius:8px;padding:8px 12px"><div style="font-weight:600;font-size:13px;color:#37325E;margin-bottom:4px">Day ${d.day} · ${d.totalDurationMinutes ?? ""} min${level}</div>${warm}${exRows}${cool}</div>`;
   }).join("");
   const ayurHTML = ayurvedicNotes.length > 0 ? ayurvedicNotes.map((r) => `<div style="border:1px solid #E4E0EF;border-left:3px solid #4F4A85;border-radius:8px;padding:12px 16px;margin-bottom:10px"><div style="font-weight:600;color:#37325E;margin-bottom:4px">${r.name}</div>${r.suggestion ? `<div style="font-size:13px;color:#1E1A2E;margin-bottom:4px">${r.suggestion}</div>` : ""}${r.benefits ? `<div style="font-size:12px;color:#6B6580">${r.benefits}</div>` : ""}</div>`).join("") : "";
 
@@ -250,7 +312,7 @@ function printFullPlan(dietPlan: DietDay[], exercisePlan: ExerciseDay[], ayurved
 <h1>My 90-Day Wellness Plan</h1>
 <div class="meta">HECOS · Printed ${new Date().toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}</div>
 <h2>Diet Plan (90 days)</h2>${dietHTML}
-<h2>Exercise Plan (90 days)</h2>${exHTML}
+<h2>Exercise Plan (90 days)</h2><div style="font-size:12px;font-weight:600;color:#835A0E;margin-bottom:10px">${STOP_WARNING}</div>${exerciseNotice ? `<div style="font-size:13px;margin-bottom:10px">${esc(exerciseNotice)}</div>` : ""}${exHTML}
 ${ayurvedicNotes.length > 0 ? `<h2>Ayurvedic Recommendations</h2>${ayurHTML}` : ""}
 </body></html>`);
   win.document.close();
@@ -266,6 +328,7 @@ export default function PlanPage() {
   const [dietPlan, setDietPlan] = useState<DietDay[]>([]);
   const [exercisePlan, setExercisePlan] = useState<ExerciseDay[]>([]);
   const [ayurvedicNotes, setAyurvedicNotes] = useState<AyurvedicRec[]>([]);
+  const [exerciseNotice, setExerciseNotice] = useState<string | null>(null);
   const [totalDays, setTotalDays] = useState(90);
   const [todayNumber, setTodayNumber] = useState(1);
   const [selectedDay, setSelectedDay] = useState(1);
@@ -284,6 +347,7 @@ export default function PlanPage() {
       const p = planRes.plan as Record<string, unknown>;
       setDietPlan((p.dietPlan as DietDay[]) ?? []);
       setExercisePlan((p.exercisePlan as ExerciseDay[]) ?? []);
+      setExerciseNotice(typeof p.exerciseNotice === "string" ? p.exerciseNotice : null);
       if (Array.isArray(p.ayurvedicNotes)) setAyurvedicNotes(p.ayurvedicNotes as AyurvedicRec[]);
       setTotalDays((p.totalDays as number) ?? 90);
       const today = todayRes?.dayNumber ?? 1;
@@ -329,7 +393,7 @@ export default function PlanPage() {
             Day <strong style={{ color: "var(--color-primary)" }}>{todayNumber}</strong> of {totalDays} · tap any day to browse
           </div>
         </div>
-        <Button variant="secondary" leftIcon={<Printer size={16} strokeWidth={1.5} />} onClick={() => printFullPlan(dietPlan, exercisePlan, ayurvedicNotes)} style={{ minHeight: 40, fontSize: 13 }}>
+        <Button variant="secondary" leftIcon={<Printer size={16} strokeWidth={1.5} />} onClick={() => printFullPlan(dietPlan, exercisePlan, ayurvedicNotes, exerciseNotice)} style={{ minHeight: 40, fontSize: 13 }}>
           Print
         </Button>
       </div>
@@ -350,7 +414,12 @@ export default function PlanPage() {
       </div>
 
       {tab === "diet" && (currentDiet ? <DietView day={currentDiet} /> : <Card><EmptyState icon={<Utensils size={24} strokeWidth={1.5} />} title={`No diet data for day ${selectedDay}`} /></Card>)}
-      {tab === "exercise" && (currentExercise ? <ExerciseView day={currentExercise} /> : <Card><EmptyState icon={<Dumbbell size={24} strokeWidth={1.5} />} title={`No exercise data for day ${selectedDay}`} /></Card>)}
+      {tab === "exercise" && exerciseNotice && (
+        <Card>
+          <EmptyState icon={<AlertTriangle size={24} strokeWidth={1.5} />} title="No exercise plan" subtitle={exerciseNotice} />
+        </Card>
+      )}
+      {tab === "exercise" && !exerciseNotice && (currentExercise ? <ExerciseView day={currentExercise} /> : <Card><EmptyState icon={<Dumbbell size={24} strokeWidth={1.5} />} title={`No exercise data for day ${selectedDay}`} /></Card>)}
       {tab === "ayurvedic" && (
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           {ayurvedicNotes.map((rec, i) => (

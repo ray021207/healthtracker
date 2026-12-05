@@ -36,7 +36,7 @@ function Stepper({ current }: { current: number }) {
                   justifyContent: "center",
                   fontSize: 12,
                   fontWeight: 600,
-                  background: done || active ? "var(--color-primary)" : "var(--color-primary-subtle)",
+                  background: done || active ? "var(--color-accent-strong)" : "var(--color-primary-subtle)",
                   color: done || active ? "#fff" : "var(--color-primary)",
                 }}
               >
@@ -84,7 +84,7 @@ export function GeneratePlanPage() {
       return;
     }
     setGenerating(true);
-    setStatus({ text: "Generating 90-day plan… this takes about 1–2 minutes." });
+    setStatus({ text: "Generating 90-day plan… this usually takes 2–3 minutes, sometimes longer." });
     const requestedAt = Date.now();
     try {
       await api.generatePlan(patientId);
@@ -214,7 +214,7 @@ export function GeneratePlanPage() {
                 )}
                 <p className="text-sm text-secondary">
                   A 90-day diet, exercise, and wellness plan will be generated based on this patient's saved clinical
-                  profile. This may take 1–2 minutes.
+                  profile. This usually takes 2–3 minutes, sometimes longer.
                 </p>
                 {!hpChecking && !hasProfile && (
                   <div className="mt-3">

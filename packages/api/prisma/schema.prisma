@@ -103,6 +103,15 @@ model HealthProfile {
   medicalConditions       String?
   medications             String?
   includeAyurvedic        Boolean       @default(false)
+  // Exercise preferences, set by the patient. They never override the app's safety limits.
+  exerciseIntensity       String?
+  exerciseActivities      String[]      @default([])
+  exerciseLocation        String?
+  exerciseEquipment       String[]      @default([])
+  exerciseDaysPerWeek     Int?
+  exerciseMinutes         Int?
+  // Injuries / movements to avoid — health information, encrypted.
+  exerciseLimitations     String?
   includeAntiInflammatory Boolean       @default(false)
   bmr                     Float
   tdee                    Float
@@ -127,6 +136,8 @@ model GeneratedPlan {
   aiModel         String
   dietPlan        Json
   exercisePlan    Json
+  // Set when no exercise plan was created (safety limits); shown to the patient instead.
+  exerciseNotice  String?
   ayurvedicNotes  Json?
   dietPdfPath     String?
   exercisePdfPath String?

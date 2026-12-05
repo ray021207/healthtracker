@@ -75,4 +75,28 @@ describe("buildHealthProfileData", () => {
     );
     expect(decryptHealthProfileFields(cleared)).toMatchObject({ abdomenIn: null, clinicianNotes: null });
   });
+
+  it("keeps the patient's exercise preferences and injuries when an admin edits the profile", () => {
+    const byPatient = asStoredProfile(
+      buildHealthProfileData({
+        input: { ...input, exerciseIntensity: "GENTLE", exerciseActivities: ["walking"], exerciseLimitations: "left knee pain" },
+        patient,
+        existing: null,
+      }),
+    );
+    expect(byPatient.exerciseLimitations).not.toContain("knee");
+
+    // the admin form sends none of these fields
+    const byAdmin = buildHealthProfileData({ input: { ...input, weightKg: 180 }, patient, existing: byPatient });
+    expect(byAdmin.exerciseLimitations).toBe(byPatient.exerciseLimitations);
+    expect(byAdmin.exerciseIntensity).toBeUndefined(); // undefined = column left as it is
+    expect(byAdmin.exerciseActivities).toBeUndefined();
+
+    // the patient can clear them
+    const cleared = asStoredProfile(
+      buildHealthProfileData({ input: { ...input, exerciseIntensity: null, exerciseLimitations: null }, patient, existing: byPatient }),
+    );
+    expect(cleared.exerciseIntensity).toBeNull();
+    expect(decryptHealthProfileFields(cleared).exerciseLimitations).toBeNull();
+  });
 });

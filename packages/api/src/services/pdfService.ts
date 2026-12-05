@@ -1,5 +1,7 @@
 import PDFDocument from "pdfkit";
 
+import { EXERCISE_STOP_WARNING } from "../utils/exerciseSafety.js";
+
 interface PlanContext {
   patientName: string;
   clinicName?: string;
@@ -7,6 +9,7 @@ interface PlanContext {
   totalDays: number;
   dietPlan: unknown[];
   exercisePlan: unknown[];
+  exerciseNotice?: string | null;
   ayurvedicNotes?: unknown;
 }
 
@@ -100,9 +103,16 @@ export async function generateExercisePDF(context: PlanContext): Promise<Buffer>
   doc.text(`Program Length: ${context.totalDays} days`);
 
   printSectionTitle(doc, "Program Phases");
-  doc.text("Foundation: Days 1-30 (low intensity)");
-  doc.text("Build: Days 31-60 (moderate intensity)");
-  doc.text("Peak: Days 61-90 (progressive overload)");
+  doc.text("Foundation: Days 1-30");
+  doc.text("Build: Days 31-60");
+  doc.text("Peak: Days 61-90");
+
+  printSectionTitle(doc, "Stay Safe");
+  doc.text(EXERCISE_STOP_WARNING);
+  if (context.exerciseNotice) {
+    doc.moveDown(0.5);
+    doc.text(context.exerciseNotice);
+  }
 
   const exerciseDays = Array.isArray(context.exercisePlan) ? context.exercisePlan : [];
 
@@ -115,8 +125,21 @@ export async function generateExercisePDF(context: PlanContext): Promise<Buffer>
         day?: number;
         phase?: string;
         isRestDay?: boolean;
+        intensity?: string;
+        effort?: number;
         totalDurationMinutes?: number;
-        exercises?: Array<{ name?: string; sets?: number; reps?: number; durationMinutes?: number }>;
+        warmUp?: { description?: string; durationMinutes?: number } | null;
+        coolDown?: { description?: string; durationMinutes?: number } | null;
+        exercises?: Array<{
+          name?: string;
+          sets?: number;
+          reps?: number | string;
+          durationMinutes?: number;
+          intensity?: string;
+          restSeconds?: number;
+          howTo?: string;
+          easierOption?: string;
+        }>;
       };
 
       doc
@@ -124,16 +147,28 @@ export async function generateExercisePDF(context: PlanContext): Promise<Buffer>
         .fillColor("#0B3D2E")
         .text(`Day ${value.day ?? "-"} (${value.phase ?? "phase"})${value.isRestDay ? " - Rest" : ""}`);
 
+      const effort = value.intensity ? ` | ${value.intensity}${value.effort ? `, effort ${value.effort}/10` : ""}` : "";
       doc
         .fontSize(10)
         .fillColor("#111111")
-        .text(`Duration: ${value.totalDurationMinutes ?? 0} minutes`);
+        .text(`Duration: ${value.totalDurationMinutes ?? 0} minutes${value.isRestDay ? "" : effort}`);
 
-      const exercises = value.exercises ?? [];
-      for (const exercise of exercises.slice(0, 8)) {
-        doc.text(
-          `  - ${exercise.name ?? "Exercise"} | sets ${exercise.sets ?? "-"} | reps ${exercise.reps ?? "-"} | duration ${exercise.durationMinutes ?? "-"}`,
-        );
+      if (!value.isRestDay && value.warmUp) {
+        doc.text(`  Warm-up (${value.warmUp.durationMinutes ?? "-"} min): ${value.warmUp.description ?? ""}`);
+      }
+      for (const exercise of (value.exercises ?? []).slice(0, 8)) {
+        const amount = exercise.sets && exercise.reps
+          ? `${exercise.sets} x ${exercise.reps}`
+          : exercise.durationMinutes
+            ? `${exercise.durationMinutes} min`
+            : "";
+        const rest = exercise.restSeconds ? `, rest ${exercise.restSeconds}s` : "";
+        doc.text(`  - ${exercise.name ?? "Exercise"}: ${amount}${rest}${exercise.intensity ? ` (${exercise.intensity})` : ""}`);
+        if (exercise.howTo) doc.text(`      How: ${exercise.howTo}`);
+        if (exercise.easierOption) doc.text(`      Easier: ${exercise.easierOption}`);
+      }
+      if (!value.isRestDay && value.coolDown) {
+        doc.text(`  Cool-down (${value.coolDown.durationMinutes ?? "-"} min): ${value.coolDown.description ?? ""}`);
       }
 
       doc.moveDown(0.3);

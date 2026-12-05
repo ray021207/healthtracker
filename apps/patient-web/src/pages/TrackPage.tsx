@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Check, Dumbbell, Droplet, Plus, Trash2 } from "lucide-react";
+import { Check, Dumbbell, Droplet, Flame, Plus, Trash2 } from "lucide-react";
 
 import { useAuth } from "../lib/auth";
 import { api, type DietDay, type ExerciseDay, type FoodDay, type MealType } from "../lib/api";
@@ -42,11 +42,11 @@ function CheckItem({ icon, label, sub, checked, onToggle }: { icon: React.ReactN
         style={{
           width: 26,
           height: 26,
-          borderRadius: "var(--radius-sm)",
+          borderRadius: "var(--radius-pill)",
           flexShrink: 0,
           marginRight: 14,
-          border: `2px solid ${checked ? "var(--color-primary)" : "var(--color-border)"}`,
-          background: checked ? "var(--color-primary)" : "transparent",
+          border: `2px solid ${checked ? "var(--color-accent-strong)" : "var(--color-border)"}`,
+          background: checked ? "var(--color-accent-strong)" : "transparent",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
@@ -76,20 +76,7 @@ function RatingRow({ label, value, onChange }: { label: string; value: number; o
           <button
             key={v}
             onClick={() => onChange(v)}
-            style={{
-              width: 40,
-              height: 40,
-              minHeight: 0,
-              padding: 0,
-              borderRadius: "var(--radius-md)",
-              border: "1px solid",
-              borderColor: v <= value ? "var(--color-primary)" : "var(--color-border)",
-              background: v <= value ? "var(--color-primary)" : "var(--color-surface)",
-              color: v <= value ? "#fff" : "var(--color-text-muted)",
-              fontWeight: 600,
-              cursor: "pointer",
-              transition: "var(--transition)",
-            }}
+            className={v <= value ? "rate-dot active" : "rate-dot"}
           >
             {v}
           </button>
@@ -208,10 +195,10 @@ export default function TrackPage() {
 
   return (
     <div className="page-pad">
-      <div className="mb-4">
-        <div className="text-sm text-secondary font-medium">{dateLabel}</div>
-        <h1 style={{ fontSize: 26, marginTop: 2 }}>Today's Tracker</h1>
-        <div className="text-sm text-muted mt-2">Day {dayNumber} · {summary ? summary.totals.calories : 0} kcal logged</div>
+      <div className="screen-title mb-4">
+        <div className="text-sm font-medium">{dateLabel}</div>
+        <h1 style={{ fontSize: 32, marginTop: 2 }}>Today's Tracker</h1>
+        <div className="text-sm sub mt-2">Day {dayNumber} · {summary ? summary.totals.calories : 0} kcal logged</div>
       </div>
 
       <NutritionSummary summary={summary} />
@@ -224,29 +211,30 @@ export default function TrackPage() {
 
       {/* Food log */}
       <div className="section-label">What you ate</div>
-      <div className="card mb-4" style={{ padding: 0, overflow: "hidden" }}>
+      <div className="meal-list mb-4">
         {MEAL_TYPES.map(({ value, label }) => {
           const entries = (food?.entries ?? []).filter((e) => e.mealType === value);
           const kcal = summary?.byMeal[value].calories ?? 0;
           return (
-            <div key={value} style={{ borderBottom: "1px solid var(--color-border)", padding: "12px 16px" }}>
+            <div key={value} className="card meal-card">
               <div className="flex items-center" style={{ justifyContent: "space-between" }}>
                 <div>
-                  <span style={{ fontWeight: 600, fontSize: 15 }}>{label}</span>
-                  {entries.length > 0 && <span className="text-xs text-muted" style={{ marginLeft: 8 }}>{Math.round(kcal)} kcal</span>}
+                  <span className="meal-name">{label}</span>
+                  {entries.length > 0 && (
+                    <span className="kcal-chip">
+                      <Flame size={13} strokeWidth={2} aria-hidden />
+                      {Math.round(kcal)} kcal
+                    </span>
+                  )}
                 </div>
-                <button
-                  onClick={() => setSheetMeal(value)}
-                  disabled={!accessToken}
-                  style={{ minHeight: 0, padding: "6px 12px", borderRadius: "var(--radius-md)", border: "1px solid var(--color-border)", background: "var(--color-surface)", color: "var(--color-primary)", fontWeight: 600, fontSize: 13, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 4 }}
-                >
-                  <Plus size={15} strokeWidth={1.75} /> Add
+                <button onClick={() => setSheetMeal(value)} disabled={!accessToken} className="add-pill">
+                  <Plus size={15} strokeWidth={2} /> Add
                 </button>
               </div>
               {entries.map((e) => (
-                <div key={e.id} className="flex items-center" style={{ gap: 8, marginTop: 8 }}>
+                <div key={e.id} className="flex items-center" style={{ gap: 8, marginTop: 12 }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 14 }}>{e.name}</div>
+                    <div style={{ fontSize: 14, fontWeight: 500, color: "var(--color-text-primary)" }}>{e.name}</div>
                     <div className="text-xs text-muted">
                       {e.quantity} {e.unit} · {Math.round(e.calories)} kcal · C {Math.round(e.carbsG)} P {Math.round(e.proteinG)} F {Math.round(e.fatG)}
                     </div>
@@ -259,7 +247,7 @@ export default function TrackPage() {
             </div>
           );
         })}
-        <div className="text-xs text-muted" style={{ padding: "10px 16px" }}>
+        <div className="text-xs text-muted" style={{ padding: "2px 6px 0" }}>
           Calories and nutrients are AI estimates, so adjust anything that looks off. {mealsLogged}/4 meal groups logged.
         </div>
       </div>
@@ -306,13 +294,14 @@ export default function TrackPage() {
       <div className="section-label">Water intake</div>
       <div className="card mb-4">
         <div className="flex items-center gap-3 mb-3">
-          <Droplet size={24} strokeWidth={1.5} style={{ color: "var(--color-primary)" }} />
+          <Droplet size={24} strokeWidth={1.75} style={{ color: "var(--color-water)" }} />
           <input
             type="number"
             value={water}
             onChange={(e) => updateWater(e.target.value)}
             step="1"
-            style={{ flex: 1, border: "none", padding: 0, fontSize: 26, fontWeight: 600, color: "var(--color-text-primary)" }}
+            className="num"
+            style={{ flex: 1, border: "none", padding: 0, fontSize: 30, fontWeight: 600, background: "transparent" }}
           />
           <span className="text-sm text-secondary font-medium">fl oz</span>
         </div>
@@ -321,17 +310,7 @@ export default function TrackPage() {
             <button
               key={v}
               onClick={() => updateWater(v)}
-              style={{
-                minHeight: 0,
-                padding: "8px 14px",
-                borderRadius: "var(--radius-md)",
-                border: `1px solid ${water === v ? "var(--color-primary)" : "var(--color-border)"}`,
-                background: water === v ? "var(--color-primary-subtle)" : "var(--color-surface)",
-                color: water === v ? "var(--color-primary)" : "var(--color-text-secondary)",
-                fontSize: 13,
-                fontWeight: 500,
-                cursor: "pointer",
-              }}
+              className={water === v ? "chip active" : "chip"}
             >
               {v} oz
             </button>

@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Activity } from "lucide-react";
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 import { api } from "../lib/api";
 import { Button, Card, EmptyState, Skeleton } from "../components/ui";
@@ -86,25 +86,32 @@ export function PatientProgressPage() {
             ) : (
               <div style={{ width: "100%", height: 280 }}>
                 <ResponsiveContainer>
-                  <LineChart data={chartData} margin={{ left: 8, right: 12, top: 12, bottom: 6 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
-                    <XAxis dataKey="date" tick={{ fontSize: 12, fill: "var(--color-text-muted)" }} />
+                  <AreaChart data={chartData} margin={{ left: 8, right: 12, top: 12, bottom: 6 }}>
+                    <defs>
+                      <linearGradient id="weight-fill" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="var(--color-accent)" stopOpacity={0.4} />
+                        <stop offset="100%" stopColor="var(--color-accent)" stopOpacity={0.02} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="4 4" stroke="var(--color-border)" vertical={false} />
+                    <XAxis dataKey="date" tick={{ fontSize: 12, fill: "var(--color-text-muted)" }} axisLine={false} tickLine={false} />
                     <YAxis
-                      tick={{ fontSize: 12, fill: "var(--color-text-muted)" }}
+                      tick={{ fontSize: 12, fill: "var(--color-text-muted)" }} axisLine={false} tickLine={false}
                       unit=" lb"
                       width={56}
                       domain={["auto", "auto"]}
                     />
                     <Tooltip formatter={(value: number) => [`${value} lb`, "Weight"]} />
-                    <Line
+                    <Area
                       type="monotone"
                       dataKey="weightLb"
-                      stroke="var(--color-primary)"
+                      stroke="var(--color-accent)"
                       strokeWidth={2.5}
-                      dot={{ r: 3, fill: "var(--color-primary)" }}
-                      activeDot={{ r: 5 }}
+                      fill="url(#weight-fill)"
+                      dot={{ r: 4, fill: "var(--color-surface)", stroke: "var(--color-accent)", strokeWidth: 2 }}
+                      activeDot={{ r: 6, fill: "var(--color-accent)" }}
                     />
-                  </LineChart>
+                  </AreaChart>
                 </ResponsiveContainer>
               </div>
             )}

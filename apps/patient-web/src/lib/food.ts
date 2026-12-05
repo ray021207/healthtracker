@@ -35,10 +35,10 @@ export const PLATE_CATEGORIES: Array<{ value: PlateCategory; label: string }> = 
 ];
 
 export const PLATE_COLORS = {
-  NONSTARCHY_VEG: "#4CAF82",
-  PROTEIN: "#E8A838",
-  CARB: "#7A72B3",
-  WATER: "#5B9BD5",
+  NONSTARCHY_VEG: "#7DCB6C",
+  PROTEIN: "#E5B275",
+  CARB: "#9774EB",
+  WATER: "#606EBA",
 } as const;
 
 export const GLUCOSE_CONTEXTS: Array<{ value: GlucoseContext; label: string }> = [

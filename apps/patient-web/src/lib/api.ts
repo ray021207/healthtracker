@@ -100,19 +100,38 @@ export type Meal = {
   name?: string;
   description?: string;
   calories?: number;
+  proteinG?: number;
+  carbsG?: number;
+  fatG?: number;
   giIndex?: number;
   ingredients?: string[];
   recipe?: string;
 };
 
+export type ExerciseBlock = { description?: string; durationMinutes?: number } | null;
+
 export type ExerciseDay = {
   day: number;
   phase?: string;
   isRestDay?: boolean;
+  intensity?: "light" | "moderate" | "vigorous" | null;
+  effort?: number | null;
   totalDurationMinutes?: number;
   totalCaloriesBurned?: number;
   dayNote?: string;
-  exercises?: { name?: string; type?: string; sets?: number; reps?: number; durationMinutes?: number }[];
+  warmUp?: ExerciseBlock;
+  coolDown?: ExerciseBlock;
+  exercises?: {
+    name?: string;
+    type?: string;
+    intensity?: string;
+    sets?: number | null;
+    reps?: number | string | null;
+    durationMinutes?: number | null;
+    restSeconds?: number | null;
+    howTo?: string | null;
+    easierOption?: string | null;
+  }[];
 };
 
 export type AyurvedicRec = {

@@ -218,7 +218,7 @@ export function PatientDetailPage() {
       return;
     }
     setGenerating(true);
-    setPlanMsg({ text: "Generating 90-day plan… this takes about 1–2 minutes." });
+    setPlanMsg({ text: "Generating 90-day plan… this usually takes 2–3 minutes, sometimes longer." });
     const requestedAt = Date.now();
     try {
       await api.generatePlan(id);

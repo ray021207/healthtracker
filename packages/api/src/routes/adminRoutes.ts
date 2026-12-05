@@ -633,7 +633,7 @@ router.post("/patients/:id/generate-plan", planGenerationRateLimiter, async (req
       patientId: target.id,
     });
 
-    res.status(202).json({ message: "Plan generation started — this takes about a minute." });
+    res.status(202).json({ message: "Plan generation started — this usually takes a few minutes." });
   } catch (error) {
     next(error);
   }

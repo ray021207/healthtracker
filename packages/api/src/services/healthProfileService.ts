@@ -26,6 +26,13 @@ export interface HealthProfileInput extends HealthProfilePlainInput {
   dietaryRestrictions: string[];
   includeAyurvedic: boolean;
   includeAntiInflammatory: boolean;
+  // Exercise preferences: undefined = keep what is stored (the admin form doesn't send them).
+  exerciseIntensity?: string | null;
+  exerciseActivities?: string[];
+  exerciseLocation?: string | null;
+  exerciseEquipment?: string[];
+  exerciseDaysPerWeek?: number | null;
+  exerciseMinutes?: number | null;
 }
 
 // undefined = keep whatever is stored, null = go back to the automatic values, object = clinician override.
@@ -98,6 +105,13 @@ export function buildHealthProfileData(params: {
     dietaryRestrictions: input.dietaryRestrictions,
     includeAyurvedic: input.includeAyurvedic,
     includeAntiInflammatory: input.includeAntiInflammatory,
+    // Prisma leaves a column untouched when its value is undefined.
+    exerciseIntensity: input.exerciseIntensity,
+    exerciseActivities: input.exerciseActivities,
+    exerciseLocation: input.exerciseLocation,
+    exerciseEquipment: input.exerciseEquipment,
+    exerciseDaysPerWeek: input.exerciseDaysPerWeek,
+    exerciseMinutes: input.exerciseMinutes,
     bmr: auto.bmr,
     tdee: auto.tdee,
     targetsOverridden,

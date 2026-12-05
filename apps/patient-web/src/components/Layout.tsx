@@ -37,26 +37,14 @@ export default function Layout() {
           <span className="name">HECOS</span>
         </div>
         <div className="flex items-center gap-3">
-          <span className="text-sm text-secondary font-medium">
+          <span className="user-name">
             {user?.firstName} {user?.lastName}
           </span>
           <button
             type="button"
             onClick={handleLogout}
             aria-label="Sign out"
-            style={{
-              width: 36,
-              height: 36,
-              minHeight: 0,
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              border: "1px solid var(--color-border)",
-              borderRadius: "var(--radius-md)",
-              background: "var(--color-surface)",
-              color: "var(--color-text-secondary)",
-              cursor: "pointer",
-            }}
+            className="icon-btn"
           >
             <LogOut size={18} strokeWidth={1.5} />
           </button>
@@ -102,7 +90,9 @@ export default function Layout() {
       <nav className="tabbar">
         {TABS.map(({ to, icon: Icon, label }) => (
           <NavLink key={to} to={to} className={({ isActive }) => (isActive ? "tab-link active" : "tab-link")}>
-            <Icon size={22} strokeWidth={1.5} />
+            <span className="tab-icon">
+              <Icon size={21} strokeWidth={1.75} />
+            </span>
             <span className="lbl">{label}</span>
           </NavLink>
         ))}

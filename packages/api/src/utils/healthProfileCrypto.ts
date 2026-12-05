@@ -13,6 +13,7 @@ export interface HealthProfilePlainInput {
   medications: string[];
   abdomenIn?: number | null;
   clinicianNotes?: string | null;
+  exerciseLimitations?: string | null;
 }
 
 export interface HealthProfileEncryptedFields {
@@ -28,6 +29,7 @@ export interface HealthProfileEncryptedFields {
   medications: string | null;
   abdomenIn: string | null;
   clinicianNotes: string | null;
+  exerciseLimitations: string | null;
 }
 
 const encryptNumber = (value: number | null | undefined): string | null =>
@@ -47,11 +49,12 @@ const encryptStringArray = (values: string[]): string => encrypt(JSON.stringify(
 const decryptStringArray = (value: string | null | undefined): string[] =>
   value === null || value === undefined ? [] : (JSON.parse(decrypt(value)) as string[]);
 
-// abdomenIn / clinicianNotes are only ever written by the admin portal. Callers that don't
-// carry them (the patient self-edit) pass the stored ciphertext through via `preserved`.
+// Some fields are written by only one portal (abdomen and recommendations by admins, exercise
+// limitations by patients). A writer that doesn't carry them passes the stored ciphertext
+// through via `preserved`.
 export function encryptHealthProfileFields(
   input: HealthProfilePlainInput,
-  preserved?: Pick<HealthProfileEncryptedFields, "abdomenIn" | "clinicianNotes">,
+  preserved?: Pick<HealthProfileEncryptedFields, "abdomenIn" | "clinicianNotes" | "exerciseLimitations">,
 ): HealthProfileEncryptedFields {
   return {
     ldlMgDl: encryptNumber(input.ldlMgDl),
@@ -67,6 +70,10 @@ export function encryptHealthProfileFields(
     abdomenIn: input.abdomenIn === undefined ? (preserved?.abdomenIn ?? null) : encryptNumber(input.abdomenIn),
     clinicianNotes:
       input.clinicianNotes === undefined ? (preserved?.clinicianNotes ?? null) : encryptText(input.clinicianNotes),
+    exerciseLimitations:
+      input.exerciseLimitations === undefined
+        ? (preserved?.exerciseLimitations ?? null)
+        : encryptText(input.exerciseLimitations),
   };
 }
 
@@ -87,5 +94,6 @@ export function decryptHealthProfileFields<T extends HealthProfileEncryptedField
     medications: decryptStringArray(record.medications),
     abdomenIn: decryptNumber(record.abdomenIn),
     clinicianNotes: decryptText(record.clinicianNotes),
+    exerciseLimitations: decryptText(record.exerciseLimitations),
   };
 }

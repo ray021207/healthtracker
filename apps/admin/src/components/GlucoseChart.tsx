@@ -5,11 +5,11 @@ import { Card, SelectInput } from "./ui";
 import { GLUCOSE_CONTEXT_LABELS, type GlucoseContext, type GlucosePoint, type GlucoseRanges } from "../lib/nutrition";
 
 const DOT_COLORS: Record<GlucoseContext, string> = {
-  FASTING: "#4CAF82",
-  BEFORE_MEAL: "#5B9BD5",
-  AFTER_MEAL: "#E8A838",
-  BEDTIME: "#7A72B3",
-  OTHER: "#A8A3B8",
+  FASTING: "#55B546",
+  BEFORE_MEAL: "#3E9BD9",
+  AFTER_MEAL: "#E09A45",
+  BEDTIME: "#4B58A8",
+  OTHER: "#9A9AA4",
 };
 
 const stamp = (iso: string) => {
@@ -64,13 +64,13 @@ export function GlucoseChart({ points, ranges }: { points: GlucosePoint[]; range
         <div style={{ width: "100%", height: 280 }}>
           <ResponsiveContainer>
             <LineChart data={data} margin={{ left: 8, right: 12, top: 12, bottom: 6 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
-              <XAxis dataKey="label" tick={{ fontSize: 11, fill: "var(--color-text-muted)" }} minTickGap={24} />
-              <YAxis tick={{ fontSize: 12, fill: "var(--color-text-muted)" }} width={44} domain={[(min: number) => Math.floor(Math.min(min - 10, floor - 10)), (max: number) => Math.ceil(Math.max(max + 10, ceiling))]} />
+              <CartesianGrid strokeDasharray="4 4" stroke="var(--color-border)" vertical={false} />
+              <XAxis dataKey="label" tick={{ fontSize: 11, fill: "var(--color-text-muted)" }} axisLine={false} tickLine={false} minTickGap={24} />
+              <YAxis tick={{ fontSize: 12, fill: "var(--color-text-muted)" }} axisLine={false} tickLine={false} width={44} domain={[(min: number) => Math.floor(Math.min(min - 10, floor - 10)), (max: number) => Math.ceil(Math.max(max + 10, ceiling))]} />
               {fasting?.minMgDl != null && fasting.maxMgDl != null && (
-                <ReferenceArea y1={fasting.minMgDl} y2={fasting.maxMgDl} fill="#4CAF82" fillOpacity={0.1} stroke="none" />
+                <ReferenceArea y1={fasting.minMgDl} y2={fasting.maxMgDl} fill="var(--color-fat)" fillOpacity={0.14} stroke="none" />
               )}
-              {after?.maxMgDl != null && <ReferenceLine y={after.maxMgDl} stroke="#E8A838" strokeDasharray="4 4" />}
+              {after?.maxMgDl != null && <ReferenceLine y={after.maxMgDl} stroke="var(--color-protein)" strokeDasharray="4 4" />}
               <Tooltip
                 formatter={(value: number, _name, item) => [
                   `${value} mg/dL`,
@@ -80,8 +80,8 @@ export function GlucoseChart({ points, ranges }: { points: GlucosePoint[]; range
               <Line
                 type="monotone"
                 dataKey="value"
-                stroke="var(--color-primary)"
-                strokeWidth={2}
+                stroke="var(--color-accent)"
+                strokeWidth={2.5}
                 dot={<ContextDot />}
                 isAnimationActive={false}
                 activeDot={{ r: 6 }}

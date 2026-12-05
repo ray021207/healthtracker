@@ -85,6 +85,13 @@ export default function ProfilePage() {
     allergies: "",
     includeAyurvedic: false,
     includeAntiInflammatory: false,
+    exerciseIntensity: "",
+    exerciseActivities: "",
+    exerciseLocation: "",
+    exerciseEquipment: "",
+    exerciseDaysPerWeek: "",
+    exerciseMinutes: "",
+    exerciseLimitations: "",
   });
 
   const [reminderEnabled, setReminderEnabled] = useState(false);
@@ -105,6 +112,13 @@ export default function ProfilePage() {
           allergies: tagsToString(Array.isArray(hp.allergies) ? (hp.allergies as string[]) : []),
           includeAyurvedic: Boolean(hp.includeAyurvedic),
           includeAntiInflammatory: Boolean(hp.includeAntiInflammatory),
+          exerciseIntensity: String(hp.exerciseIntensity ?? ""),
+          exerciseActivities: tagsToString(Array.isArray(hp.exerciseActivities) ? (hp.exerciseActivities as string[]) : []),
+          exerciseLocation: String(hp.exerciseLocation ?? ""),
+          exerciseEquipment: tagsToString(Array.isArray(hp.exerciseEquipment) ? (hp.exerciseEquipment as string[]) : []),
+          exerciseDaysPerWeek: hp.exerciseDaysPerWeek ? String(hp.exerciseDaysPerWeek) : "",
+          exerciseMinutes: hp.exerciseMinutes ? String(hp.exerciseMinutes) : "",
+          exerciseLimitations: String(hp.exerciseLimitations ?? ""),
         });
       }
     }).finally(() => setHpLoading(false));
@@ -192,6 +206,14 @@ export default function ProfilePage() {
         allergies: stringToTags(prefs.allergies),
         includeAyurvedic: prefs.includeAyurvedic,
         includeAntiInflammatory: prefs.includeAntiInflammatory,
+        // empty choices are sent as null so clearing a field really clears it
+        exerciseIntensity: prefs.exerciseIntensity || null,
+        exerciseActivities: stringToTags(prefs.exerciseActivities),
+        exerciseLocation: prefs.exerciseLocation || null,
+        exerciseEquipment: stringToTags(prefs.exerciseEquipment),
+        exerciseDaysPerWeek: prefs.exerciseDaysPerWeek ? Number(prefs.exerciseDaysPerWeek) : null,
+        exerciseMinutes: prefs.exerciseMinutes ? Number(prefs.exerciseMinutes) : null,
+        exerciseLimitations: prefs.exerciseLimitations.trim() || null,
       };
       await api.updateHealthProfile(merged, accessToken!);
       setHpStatus({ type: "ok", msg: "Preferences saved" });
@@ -273,6 +295,64 @@ export default function ProfilePage() {
               <CheckRow label="Include Ayurvedic suggestions" sub="Adds traditional wellness recommendations to your plan" checked={prefs.includeAyurvedic} onChange={(v) => setPrefs((p) => ({ ...p, includeAyurvedic: v }))} />
               <CheckRow label="Anti-inflammatory guidance" sub="Prioritises omega-3 and anti-inflammatory foods" checked={prefs.includeAntiInflammatory} onChange={(v) => setPrefs((p) => ({ ...p, includeAntiInflammatory: v }))} />
             </div>
+            <div style={{ paddingTop: 6, borderTop: "1px solid var(--color-border)" }}>
+              <h3 style={{ margin: "10px 0 4px" }}>Exercise Preferences</h3>
+              <div className="text-xs text-muted" style={{ lineHeight: 1.6 }}>
+                Used to build your workouts. Safety limits based on your age and health always come first.
+              </div>
+            </div>
+            <div>
+              <label htmlFor="exIntensity">Preferred intensity</label>
+              <select id="exIntensity" value={prefs.exerciseIntensity} onChange={(e) => setPrefs((p) => ({ ...p, exerciseIntensity: e.target.value }))}>
+                <option value="">No preference</option>
+                <option value="GENTLE">Gentle</option>
+                <option value="MODERATE">Moderate</option>
+                <option value="CHALLENGING">Challenging</option>
+              </select>
+            </div>
+            <div>
+              <label htmlFor="exActivities">Activities you enjoy (comma-separated)</label>
+              <input id="exActivities" value={prefs.exerciseActivities} onChange={(e) => setPrefs((p) => ({ ...p, exerciseActivities: e.target.value }))} placeholder="e.g. walking, yoga, swimming" />
+            </div>
+            <div>
+              <label htmlFor="exLocation">Where you'll exercise</label>
+              <select id="exLocation" value={prefs.exerciseLocation} onChange={(e) => setPrefs((p) => ({ ...p, exerciseLocation: e.target.value }))}>
+                <option value="">No preference</option>
+                <option value="HOME">Home</option>
+                <option value="GYM">Gym</option>
+                <option value="OUTDOORS">Outdoors</option>
+                <option value="MIX">A mix</option>
+              </select>
+            </div>
+            <div>
+              <label htmlFor="exEquipment">Equipment you have (comma-separated)</label>
+              <input id="exEquipment" value={prefs.exerciseEquipment} onChange={(e) => setPrefs((p) => ({ ...p, exerciseEquipment: e.target.value }))} placeholder="e.g. none, resistance bands, dumbbells" />
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 12 }}>
+              <div>
+                <label htmlFor="exDays">Days per week</label>
+                <select id="exDays" value={prefs.exerciseDaysPerWeek} onChange={(e) => setPrefs((p) => ({ ...p, exerciseDaysPerWeek: e.target.value }))}>
+                  <option value="">No preference</option>
+                  {[2, 3, 4, 5, 6].map((n) => (
+                    <option key={n} value={n}>{n} days</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="exMinutes">Minutes per session</label>
+                <select id="exMinutes" value={prefs.exerciseMinutes} onChange={(e) => setPrefs((p) => ({ ...p, exerciseMinutes: e.target.value }))}>
+                  <option value="">No preference</option>
+                  {[15, 20, 30, 45, 60].map((n) => (
+                    <option key={n} value={n}>{n} min</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <div>
+              <label htmlFor="exLimits">Injuries or movements to avoid</label>
+              <textarea id="exLimits" rows={2} maxLength={500} value={prefs.exerciseLimitations} onChange={(e) => setPrefs((p) => ({ ...p, exerciseLimitations: e.target.value }))} placeholder="e.g. left knee pain, no overhead lifting" />
+            </div>
+
             {hpStatus && <Alert variant={hpStatus.type === "ok" ? "success" : "error"}>{hpStatus.msg}</Alert>}
             <Button type="submit" block loading={hpSaving}>{hpSaving ? "Saving…" : "Save Preferences"}</Button>
 

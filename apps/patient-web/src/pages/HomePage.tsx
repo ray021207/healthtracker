@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Flame, Target, Sunrise, Sun, Moon, Droplet, ArrowRight, Sprout, CalendarCheck, ClipboardList, Dumbbell } from "lucide-react";
+import { Flame, Target, Sunrise, Sun, Moon, Droplet, ArrowRight, Sprout, Dumbbell } from "lucide-react";
 
 import { useAuth } from "../lib/auth";
 import { api, type DietDay, type ExerciseDay } from "../lib/api";
@@ -17,52 +17,22 @@ function WeekStrip() {
     return { label: DAYS[i], date: d.getDate(), isToday: i === todayIdx };
   });
   return (
-    <div style={{ display: "flex", gap: 8, marginBottom: 24, overflowX: "auto", padding: "2px 0" }}>
+    <div className="week-strip">
       {days.map((d, i) => (
-        <div key={i} style={{ display: "flex", flexDirection: "column", alignItems: "center", minWidth: 42, gap: 6 }}>
-          <span className="text-xs font-medium text-muted">{d.label}</span>
-          <div
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: "var(--radius-md)",
-              background: d.isToday ? "var(--color-primary)" : "var(--color-surface)",
-              border: d.isToday ? "none" : "1px solid var(--color-border)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              color: d.isToday ? "#fff" : "var(--color-text-secondary)",
-              fontSize: 13,
-              fontWeight: d.isToday ? 600 : 500,
-            }}
-          >
-            {d.date}
-          </div>
+        <div key={i} className={d.isToday ? "day-pill today" : "day-pill"}>
+          <span className="dow">{d.label}</span>
+          <span className="date">{d.date}</span>
         </div>
       ))}
     </div>
   );
 }
 
-function MetricCard({ icon, value, label, onClick }: { icon: React.ReactNode; value: string; label: string; onClick: () => void }) {
+function MetricCard({ icon, value, label, onClick, tone }: { icon: React.ReactNode; value: string; label: string; onClick: () => void; tone?: "flame" }) {
   return (
-    <button onClick={onClick} className="card" style={{ flex: 1, cursor: "pointer", textAlign: "left", border: "1px solid var(--color-border)" }}>
-      <div
-        style={{
-          width: 40,
-          height: 40,
-          borderRadius: "var(--radius-md)",
-          background: "var(--color-primary-subtle)",
-          color: "var(--color-primary)",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          marginBottom: 12,
-        }}
-      >
-        {icon}
-      </div>
-      <div style={{ fontSize: 24, fontWeight: 600, color: "var(--color-text-primary)", letterSpacing: -0.5 }}>{value}</div>
+    <button onClick={onClick} className="card" style={{ flex: 1, cursor: "pointer", textAlign: "left", font: "inherit" }}>
+      <div className={tone ? `icon-tile ${tone}` : "icon-tile"} style={{ marginBottom: 14 }}>{icon}</div>
+      <div className="num" style={{ fontSize: 28, fontWeight: 600, lineHeight: 1.1 }}>{value}</div>
       <div className="text-xs text-muted mt-2">{label}</div>
     </button>
   );
@@ -111,12 +81,12 @@ export default function HomePage() {
 
   return (
     <div className="page-pad">
-      <div className="flex items-start justify-between gap-4 flex-wrap mb-4">
+      <div className="screen-title flex items-start justify-between gap-4 flex-wrap mb-4">
         <div>
-          <div className="text-sm text-secondary font-medium">{greeting}</div>
-          <h1 style={{ fontSize: 26, marginTop: 2 }}>{user?.firstName ?? "Welcome"}</h1>
+          <div style={{ fontSize: 15, fontWeight: 500 }}>{greeting}</div>
+          <h1 style={{ fontSize: 32, marginTop: 2 }}>{user?.firstName ?? "Welcome"}</h1>
           {progress && (
-            <div className="text-sm text-secondary mt-2">
+            <div className="text-sm sub mt-2">
               Day {dayNum} of 90 · {Math.round(progress.adherencePercent)}% adherence
             </div>
           )}
@@ -135,7 +105,7 @@ export default function HomePage() {
         <>
           {progress && (
             <div className="flex gap-3 mb-4">
-              <MetricCard icon={<Flame size={20} strokeWidth={1.5} />} value={`${progress.currentStreakDays}d`} label="Current streak" onClick={() => navigate("/track")} />
+              <MetricCard tone="flame" icon={<Flame size={20} strokeWidth={1.75} />} value={`${progress.currentStreakDays}d`} label="Current streak" onClick={() => navigate("/track")} />
               <MetricCard icon={<Target size={20} strokeWidth={1.5} />} value={`${Math.round(progress.adherencePercent)}%`} label="Adherence" onClick={() => navigate("/progress")} />
             </div>
           )}
@@ -157,7 +127,7 @@ export default function HomePage() {
               <div className="flex items-start justify-between mb-3">
                 <div>
                   <div className="section-label" style={{ marginBottom: 4 }}>Today's Nutrition · Day {dayNum}</div>
-                  <div style={{ fontSize: 26, fontWeight: 600, color: "var(--color-text-primary)" }}>
+                  <div className="num" style={{ fontSize: 34, fontWeight: 600 }}>
                     {dietDay.totalCalories ?? "—"} <span className="text-sm text-secondary font-medium">kcal</span>
                   </div>
                 </div>
@@ -228,25 +198,6 @@ export default function HomePage() {
               </div>
             </Card>
           )}
-
-          <div className="section-label">Quick Actions</div>
-          <div className="flex gap-3">
-            {[
-              { icon: <CalendarCheck size={20} strokeWidth={1.5} />, label: "Log Today", to: "/track" },
-              { icon: <ClipboardList size={20} strokeWidth={1.5} />, label: "My Plan", to: "/plan" },
-              { icon: <Target size={20} strokeWidth={1.5} />, label: "Progress", to: "/progress" },
-            ].map((a) => (
-              <button
-                key={a.to}
-                onClick={() => navigate(a.to)}
-                className="card"
-                style={{ flex: 1, cursor: "pointer", textAlign: "center", padding: "16px 8px" }}
-              >
-                <div style={{ color: "var(--color-primary)", display: "flex", justifyContent: "center", marginBottom: 8 }}>{a.icon}</div>
-                <div className="text-xs font-semibold" style={{ color: "var(--color-text-primary)" }}>{a.label}</div>
-              </button>
-            ))}
-          </div>
         </>
       )}
     </div>

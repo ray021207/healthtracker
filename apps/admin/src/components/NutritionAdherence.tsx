@@ -1,4 +1,4 @@
-import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 import { Card } from "./ui";
 import { PLATE_LABELS, shortDate, type NutritionAdherence as Adherence } from "../lib/nutrition";
@@ -58,8 +58,8 @@ export function NutritionAdherence({ data }: { data: Adherence }) {
                     <span>{PLATE_LABELS[z.category] ?? z.category}</span>
                     <span className="text-secondary">{z.completionPercent}%</span>
                   </div>
-                  <div style={{ height: 6, background: "var(--color-border)", borderRadius: 3, overflow: "hidden" }}>
-                    <div style={{ height: 6, width: `${z.completionPercent}%`, background: "var(--color-primary-light)", borderRadius: 3 }} />
+                  <div style={{ height: 8, background: "var(--color-tile)", borderRadius: 999, overflow: "hidden" }}>
+                    <div style={{ height: 8, width: `${z.completionPercent}%`, background: "var(--color-accent)", borderRadius: 999 }} />
                   </div>
                 </div>
               ))}
@@ -68,14 +68,20 @@ export function NutritionAdherence({ data }: { data: Adherence }) {
 
           <div style={{ width: "100%", height: 220, marginTop: 20 }}>
             <ResponsiveContainer>
-              <LineChart data={chart} margin={{ left: 8, right: 12, top: 8, bottom: 6 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
-                <XAxis dataKey="date" tick={{ fontSize: 12, fill: "var(--color-text-muted)" }} />
-                <YAxis tick={{ fontSize: 12, fill: "var(--color-text-muted)" }} width={48} domain={[0, "auto"]} />
-                {target != null && <ReferenceLine y={target} stroke="#4CAF82" strokeDasharray="4 4" label={{ value: "target", fontSize: 11, fill: "var(--color-text-muted)", position: "insideTopRight" }} />}
+              <AreaChart data={chart} margin={{ left: 8, right: 12, top: 8, bottom: 6 }}>
+                <defs>
+                      <linearGradient id="calorie-fill" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="var(--color-accent)" stopOpacity={0.4} />
+                        <stop offset="100%" stopColor="var(--color-accent)" stopOpacity={0.02} />
+                      </linearGradient>
+                    </defs>
+                <CartesianGrid strokeDasharray="4 4" stroke="var(--color-border)" vertical={false} />
+                <XAxis dataKey="date" tick={{ fontSize: 12, fill: "var(--color-text-muted)" }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 12, fill: "var(--color-text-muted)" }} axisLine={false} tickLine={false} width={48} domain={[0, "auto"]} />
+                {target != null && <ReferenceLine y={target} stroke="var(--color-fat-text)" strokeDasharray="4 4" label={{ value: "target", fontSize: 11, fill: "var(--color-text-muted)", position: "insideTopRight" }} />}
                 <Tooltip formatter={(v: number) => [`${v} kcal`, "Logged"]} />
-                <Line type="monotone" dataKey="calories" stroke="var(--color-primary)" strokeWidth={2.5} dot={{ r: 3, fill: "var(--color-primary)" }} />
-              </LineChart>
+                <Area type="monotone" dataKey="calories" stroke="var(--color-accent)" strokeWidth={2.5} fill="url(#calorie-fill)" dot={{ r: 4, fill: "var(--color-surface)", stroke: "var(--color-accent)", strokeWidth: 2 }} />
+              </AreaChart>
             </ResponsiveContainer>
           </div>
         </>

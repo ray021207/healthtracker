@@ -1,51 +1,55 @@
 import type { DaySummary } from "../lib/api";
 
-function Ring({ value, target }: { value: number; target: number }) {
-  const size = 124;
-  const stroke = 12;
+// Open 270° arc: starts bottom-left and sweeps clockwise to bottom-right.
+const SWEEP = 270;
+const START = 135;
+
+function Arc({ size, stroke, pct, color }: { size: number; stroke: number; pct: number; color: string }) {
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
-  const pct = target > 0 ? Math.min(1, value / target) : 0;
+  const length = c * (SWEEP / 360);
+  const ring = { cx: size / 2, cy: size / 2, r, fill: "none", strokeWidth: stroke, strokeLinecap: "round" as const, transform: `rotate(${START} ${size / 2} ${size / 2})` };
   return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`${value} of ${target} calories`}>
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--color-border)" strokeWidth={stroke} />
-      <circle
-        cx={size / 2}
-        cy={size / 2}
-        r={r}
-        fill="none"
-        stroke="var(--color-primary)"
-        strokeWidth={stroke}
-        strokeLinecap="round"
-        strokeDasharray={c}
-        strokeDashoffset={c * (1 - pct)}
-        transform={`rotate(-90 ${size / 2} ${size / 2})`}
-        style={{ transition: "stroke-dashoffset 0.5s ease" }}
-      />
-      <text x="50%" y="46%" textAnchor="middle" fontSize="26" fontWeight="700" fill="var(--color-text-primary)">
+    <>
+      <circle {...ring} stroke="var(--color-track)" strokeDasharray={`${length} ${c}`} />
+      {pct > 0 && <circle {...ring} stroke={color} strokeDasharray={`${length * pct} ${c}`} style={{ transition: "stroke-dasharray 0.5s ease" }} />}
+    </>
+  );
+}
+
+function Gauge({ value, target }: { value: number; target: number }) {
+  const size = 220;
+  const stroke = 18;
+  const r = (size - stroke) / 2;
+  const pct = target > 0 ? Math.min(1, value / target) : 0;
+  const angle = ((START + SWEEP * pct) * Math.PI) / 180;
+  const knob = { x: size / 2 + r * Math.cos(angle), y: size / 2 + r * Math.sin(angle) };
+  return (
+    <svg className="gauge" viewBox={`0 0 ${size} ${size - 24}`} role="img" aria-label={`${value} of ${target} calories`}>
+      <Arc size={size} stroke={stroke} pct={pct} color="var(--color-ink)" />
+      {target > 0 && <circle cx={knob.x} cy={knob.y} r={12} fill="var(--color-surface)" stroke="var(--color-ink)" strokeWidth={8} />}
+      <text x="50%" y="108" textAnchor="middle" fontSize="40" fontWeight="600" letterSpacing="-1" fill="var(--color-text-primary)" style={{ fontFamily: "var(--font-display)" }}>
         {value}
       </text>
-      <text x="50%" y="62%" textAnchor="middle" fontSize="11" fill="var(--color-text-secondary)">
+      <text x="50%" y="136" textAnchor="middle" fontSize="14" fill="var(--color-text-muted)">
         {target > 0 ? `of ${target} kcal` : "kcal"}
       </text>
     </svg>
   );
 }
 
-function MacroBar({ label, grams, target }: { label: string; grams: number; target: number | undefined }) {
-  const pct = target ? Math.min(100, (grams / target) * 100) : 0;
+function MacroTile({ tone, label, grams, target }: { tone: "carbs" | "protein" | "fat"; label: string; grams: number; target: number | undefined }) {
+  const pct = target ? Math.min(1, grams / target) : 0;
   return (
-    <div>
-      <div className="flex items-center" style={{ justifyContent: "space-between", fontSize: 13, marginBottom: 4 }}>
-        <span style={{ fontWeight: 500 }}>{label}</span>
-        <span className="text-secondary">
-          {Math.round(grams)}
-          {target ? ` / ${Math.round(target)}` : ""} g
-        </span>
+    <div className={`macro-tile ${tone}`}>
+      <div className="value">
+        {Math.round(grams)}
+        {target ? ` / ${Math.round(target)}` : ""} g
       </div>
-      <div style={{ height: 6, background: "var(--color-border)", borderRadius: 3, overflow: "hidden" }}>
-        <div style={{ height: 6, width: `${pct}%`, background: "var(--color-primary-light)", borderRadius: 3, transition: "width 0.4s ease" }} />
-      </div>
+      <div className="name">{label}</div>
+      <svg width="46" height="40" viewBox="0 0 46 46" aria-hidden>
+        <Arc size={46} stroke={6} pct={pct} color="var(--tile-arc)" />
+      </svg>
     </div>
   );
 }
@@ -57,15 +61,13 @@ export function NutritionSummary({ summary }: { summary: DaySummary | null }) {
 
   return (
     <div className="card mb-4">
-      <div className="flex items-center gap-4">
-        <Ring value={totals.calories} target={targets?.dailyCalorieTarget ?? 0} />
-        <div style={{ flex: 1, display: "grid", gap: 10 }}>
-          <MacroBar label="Carbs" grams={totals.carbsG} target={targets?.dailyCarbsG} />
-          <MacroBar label="Protein" grams={totals.proteinG} target={targets?.dailyProteinG} />
-          <MacroBar label="Fat" grams={totals.fatG} target={targets?.dailyFatG} />
-        </div>
+      <Gauge value={totals.calories} target={targets?.dailyCalorieTarget ?? 0} />
+      <div className="macro-grid">
+        <MacroTile tone="carbs" label="Carbs" grams={totals.carbsG} target={targets?.dailyCarbsG} />
+        <MacroTile tone="protein" label="Protein" grams={totals.proteinG} target={targets?.dailyProteinG} />
+        <MacroTile tone="fat" label="Fat" grams={totals.fatG} target={targets?.dailyFatG} />
       </div>
-      <div className="text-xs text-muted" style={{ marginTop: 12 }}>
+      <div className="text-xs text-muted" style={{ marginTop: 14, textAlign: "center" }}>
         {targets
           ? remaining !== null && remaining >= 0
             ? `${remaining} kcal left today · targets set by your care team`

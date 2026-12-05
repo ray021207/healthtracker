@@ -14,7 +14,7 @@ interface PlanGenerationState {
 const PlanGenerationContext = createContext<PlanGenerationState | null>(null);
 
 const POLL_INTERVAL_MS = 5_000;
-const POLL_TIMEOUT_MS = 4 * 60_000;
+const POLL_TIMEOUT_MS = 8 * 60_000;
 
 // Lives above the router so a request stays tracked (and its result surfaces
 // wherever the patient ends up) even if they navigate to another tab while
@@ -27,7 +27,7 @@ export function PlanGenerationProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const inFlight = useRef(false);
 
-  // Generation itself takes 1-2 minutes; the backend no longer holds that
+  // Generation takes a few minutes (longer if the exercise plan fails a safety check and is redone); the backend no longer holds that
   // request open (a connection held that long risked being killed by the
   // phone's network, the browser, or a proxy — which showed up as "Load
   // failed" even when the plan had actually finished generating). Instead it
@@ -38,7 +38,7 @@ export function PlanGenerationProvider({ children }: { children: ReactNode }) {
     inFlight.current = true;
     setGenerating(true);
     setError(null);
-    setStatus("Generating your 90-day plan… this takes about a minute. Feel free to keep using the app.");
+    setStatus("Generating your 90-day plan… this usually takes 2–3 minutes, sometimes longer. Feel free to keep using the app.");
 
     const requestedAt = Date.now();
     try {

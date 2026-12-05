@@ -17,14 +17,15 @@ import {
 } from "lucide-react";
 
 import { api } from "../lib/api";
-import { Badge, Button, Card, EmptyState, TextInput, cx } from "../components/ui";
+import { Alert, Badge, Button, Card, EmptyState, TextInput, cx } from "../components/ui";
 
 type Tab = "diet" | "exercise" | "ayurvedic";
 
 interface Meal { name?: string; description?: string; calories?: number; proteinG?: number; carbsG?: number; fatG?: number; giIndex?: number }
 interface DietDay { day: number; totalCalories?: number; totalProteinG?: number; totalCarbsG?: number; totalFatG?: number; hydrationLitres?: number; dailyNote?: string; meals?: Record<string, Meal> }
-interface Exercise { name?: string; sets?: number; reps?: number; durationMinutes?: number; type?: string }
-interface ExerciseDay { day: number; phase?: string; isRestDay?: boolean; totalDurationMinutes?: number; totalCaloriesBurned?: number; dayNote?: string; exercises?: Exercise[] }
+interface Exercise { name?: string; sets?: number; reps?: number | string; durationMinutes?: number; type?: string; intensity?: string; restSeconds?: number; howTo?: string; easierOption?: string }
+interface ExerciseBlock { description?: string; durationMinutes?: number }
+interface ExerciseDay { day: number; phase?: string; isRestDay?: boolean; intensity?: string; effort?: number; totalDurationMinutes?: number; totalCaloriesBurned?: number; dayNote?: string; warmUp?: ExerciseBlock | null; coolDown?: ExerciseBlock | null; exercises?: Exercise[] }
 interface AyurvedicRec { name?: string; category?: string; suggestion?: string; benefits?: string; disclaimer?: string }
 
 const MEAL_ORDER = ["breakfast", "morningSnack", "lunch", "afternoonSnack", "dinner"] as const;
@@ -154,7 +155,10 @@ function DietTab({ days }: { days: DietDay[] }) {
                   </span>
                 </div>
                 <div className="text-sm font-semibold mb-2" style={{ color: "var(--color-text-primary)" }}>{meal.name ?? "—"}</div>
-                {meal.description && <div className="text-xs text-secondary mb-2" style={{ lineHeight: 1.4 }}>{meal.description}</div>}
+                {meal.description && <div className="text-xs text-secondary mb-2" style={{ lineHeight: 1.4, whiteSpace: "pre-line" }}>{meal.description.replace(/; /g, "\n")}</div>}
+                {meal.fatG != null && (
+                  <div className="text-xs text-muted mb-2">P {meal.proteinG ?? 0}g · C {meal.carbsG ?? 0}g · F {meal.fatG}g</div>
+                )}
                 <div className="flex items-center justify-between flex-wrap gap-1">
                   {meal.calories != null && <span className="text-xs font-medium" style={{ color: "var(--color-warning)" }}>{meal.calories} kcal</span>}
                   <GiBadge gi={meal.giIndex} />
@@ -184,7 +188,7 @@ function ExerciseTab({ days }: { days: ExerciseDay[] }) {
               <PhaseBadge phase={d.phase} />
               {d.isRestDay
                 ? "Rest Day"
-                : `${d.totalDurationMinutes ? `${d.totalDurationMinutes} min` : "—"}${d.totalCaloriesBurned ? ` · ${d.totalCaloriesBurned} kcal` : ""}${d.exercises?.length ? ` · ${d.exercises.length} exercises` : ""}`}
+                : `${d.totalDurationMinutes ? `${d.totalDurationMinutes} min` : "—"}${d.intensity ? ` · ${d.intensity}${d.effort ? ` ${d.effort}/10` : ""}` : ""}${d.totalCaloriesBurned ? ` · ${d.totalCaloriesBurned} kcal` : ""}${d.exercises?.length ? ` · ${d.exercises.length} exercises` : ""}`}
             </span>
           }
         >
@@ -196,6 +200,8 @@ function ExerciseTab({ days }: { days: ExerciseDay[] }) {
           {d.isRestDay ? (
             <p className="text-sm text-secondary mt-3">Recovery day — light stretching or walking only.</p>
           ) : (
+            <>
+            {d.warmUp?.description && <p className="text-sm text-secondary mt-2 mb-2"><strong>Warm-up</strong> ({d.warmUp.durationMinutes ?? "—"} min): {d.warmUp.description}</p>}
             <table style={{ marginTop: 4 }}>
               <thead>
                 <tr>
@@ -208,7 +214,12 @@ function ExerciseTab({ days }: { days: ExerciseDay[] }) {
               <tbody>
                 {(d.exercises ?? []).map((ex, i) => (
                   <tr key={i}>
-                    <td className="font-medium" style={{ color: "var(--color-text-primary)" }}>{ex.name ?? "—"}</td>
+                    <td className="font-medium" style={{ color: "var(--color-text-primary)" }}>
+                      {ex.name ?? "—"}
+                      {(ex.type || ex.intensity) && <span className="text-xs text-muted" style={{ fontWeight: 400 }}> · {[ex.type, ex.intensity].filter(Boolean).join(", ")}{ex.restSeconds ? `, rest ${ex.restSeconds}s` : ""}</span>}
+                      {ex.howTo && <div className="text-xs text-secondary" style={{ fontWeight: 400 }}>How: {ex.howTo}</div>}
+                      {ex.easierOption && <div className="text-xs text-muted" style={{ fontWeight: 400 }}>Easier: {ex.easierOption}</div>}
+                    </td>
                     <td className="text-secondary" style={{ textAlign: "center" }}>{ex.sets ?? "—"}</td>
                     <td className="text-secondary" style={{ textAlign: "center" }}>{ex.reps ?? "—"}</td>
                     <td className="text-secondary" style={{ textAlign: "center" }}>{ex.durationMinutes ? `${ex.durationMinutes} min` : "—"}</td>
@@ -216,6 +227,8 @@ function ExerciseTab({ days }: { days: ExerciseDay[] }) {
                 ))}
               </tbody>
             </table>
+            {d.coolDown?.description && <p className="text-sm text-secondary mt-3"><strong>Cool-down</strong> ({d.coolDown.durationMinutes ?? "—"} min): {d.coolDown.description}</p>}
+            </>
           )}
         </AccordionRow>
       ))}
@@ -345,7 +358,12 @@ export function ViewPlanPage() {
           </div>
 
           {tab === "diet" && <DietTab days={dietDays} />}
-          {tab === "exercise" && <ExerciseTab days={exerciseDays} />}
+          {tab === "exercise" &&
+            (typeof plan?.exerciseNotice === "string" ? (
+              <Alert variant="info">No exercise plan was created. Message shown to the patient: {plan.exerciseNotice}</Alert>
+            ) : (
+              <ExerciseTab days={exerciseDays} />
+            ))}
           {tab === "ayurvedic" && <AyurvedicTab notes={ayurvedicNotes} />}
         </div>
       )}

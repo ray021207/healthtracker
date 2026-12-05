@@ -73,6 +73,13 @@ const patientHealthProfileSchema = z.object({
   medications: z.array(z.string().trim().min(1).max(150)).default([]),
   includeAyurvedic: z.boolean().optional().default(true),
   includeAntiInflammatory: z.boolean().optional().default(false),
+  exerciseIntensity: z.enum(["GENTLE", "MODERATE", "CHALLENGING"]).nullable().optional(),
+  exerciseActivities: z.array(z.string().trim().min(1).max(40)).max(15).optional(),
+  exerciseLocation: z.enum(["HOME", "GYM", "OUTDOORS", "MIX"]).nullable().optional(),
+  exerciseEquipment: z.array(z.string().trim().min(1).max(40)).max(15).optional(),
+  exerciseDaysPerWeek: z.number().int().min(1).max(7).nullable().optional(),
+  exerciseMinutes: z.number().int().min(10).max(90).nullable().optional(),
+  exerciseLimitations: z.string().trim().max(500).nullable().optional(),
 });
 
 router.get("/profile", async (req, res, next) => {
@@ -545,6 +552,7 @@ router.get("/plan/pdf/exercise", async (req, res, next) => {
       totalDays: plan.totalDays,
       dietPlan: Array.isArray(plan.dietPlan) ? plan.dietPlan : [],
       exercisePlan: Array.isArray(plan.exercisePlan) ? plan.exercisePlan : [],
+      exerciseNotice: plan.exerciseNotice,
       ayurvedicNotes: plan.ayurvedicNotes,
     });
 
@@ -658,7 +666,7 @@ router.post("/generate-plan", planGenerationRateLimiter, async (req, res, next) 
       patientId: req.user.id,
     });
 
-    res.status(202).json({ message: "Plan generation started — this takes about a minute." });
+    res.status(202).json({ message: "Plan generation started — this usually takes a few minutes." });
   } catch (error) {
     next(error);
   }
